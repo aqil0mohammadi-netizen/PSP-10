@@ -1,0 +1,38 @@
+name: Build my APK
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        default: MyPSP
+      app_id:
+        default: com.example.mypsp
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kit
+      - run: unzip -o kit/my-ppsspp-kit-v4.zip -d kit
+      - uses: actions/checkout@v4
+        with:
+          repository: hrydgard/ppsspp
+          ref: 29f0a23d470b160606fe0c25f0f663baa3b8d226
+          path: src
+          fetch-depth: 0
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - working-directory: src
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          APP_ID: ${{ inputs.app_id }}
+        run: |
+          python3 ../kit/rebrand.py
+          ./gradlew assembleNormalOptimized
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-apk
+          path: src/android/build/outputs/apk/**/*.apk
